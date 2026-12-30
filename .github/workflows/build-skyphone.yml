@@ -1,0 +1,39 @@
+name: Build SkyPhone zh-Hans unsigned IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Unpack and build
+        run: |
+          set -euo pipefail
+          unzip -q SkyPhone-zh-Hans-source-20261230.zip
+          bash skydive-ios/Scripts/ci-skyphone.sh
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SkyPhone-zh-Hans-unsigned
+          path: |
+            ${{ runner.temp }}/out/SkyPhone-zh-Hans-unsigned.ipa
+            ${{ runner.temp }}/out/SkyPhone-zh-Hans-unsigned.ipa.sha256
+            ${{ runner.temp }}/out/SkyPhone-main.entitlements
+            ${{ runner.temp }}/out/SkyPhone-tunnel.entitlements
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SkyPhone-build-log
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
+          retention-days: 14
